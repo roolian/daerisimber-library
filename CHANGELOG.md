@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.4] - 2026-12-09
+
+### Fixed
+- `Customizer`: no more `foreach()` warning on every page when the theme has no `customizer.customize_register` config.
+
+### Changed
+- `BaseModule` only writes module ACF JSON files in dev environments (`development`, `local`), like block field groups. A file written on a production server was not in git and was overwritten by the next deploy. Field group changes made in production admin must now be made locally and committed.
+
 ## [1.3.3] - 2026-12-09
 
 ### Fixed

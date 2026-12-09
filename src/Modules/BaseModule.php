@@ -2,6 +2,8 @@
 
 namespace Daerisimber\Modules;
 
+use Daerisimber\Services\Helper;
+
 /**
  * Base class for theme modules
  *
@@ -111,6 +113,12 @@ abstract class BaseModule
      */
     public function acfSavePaths(array $paths, array $post): array
     {
+        // Like block field groups, JSON is only written in dev: a file written on a
+        // production server is not in git and would be overwritten by the next deploy
+        if (!Helper::is_dev_env()) {
+            return $paths;
+        }
+
         // Check if we should save to this module
         if ($this->shouldSaveAcfToModule($post)) {
             $acf_path = $this->getAcfJsonDirectory();
