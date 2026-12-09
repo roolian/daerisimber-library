@@ -54,9 +54,9 @@ class OptionPage
             "value" => "theme-general"
         ]
         */
-        $location0 = $post['location'][0][0];
+        $location0 = $post['location'][0][0] ?? null;
 
-        if ($location0['param'] == 'options_page') {
+        if (is_array($location0) && ($location0['param'] ?? null) == 'options_page') {
             $filename = 'options-' . $location0['value'] . '.json';
         }
 

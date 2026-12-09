@@ -85,7 +85,7 @@ class BlockFinder
      */
     public function set_json_save_filename(string $filename, array $post, string $load_path): string
     {
-        if ($this->get_block_name_from_fieldgroup_location($post['location'])) {
+        if ($this->get_block_name_from_fieldgroup_location($post['location'] ?? [])) {
             $filename = 'acf.json';
         }
 
@@ -103,7 +103,7 @@ class BlockFinder
             return [];
         }
 
-        if ($name = $this->get_block_name_from_fieldgroup_location($post['location'])) {
+        if ($name = $this->get_block_name_from_fieldgroup_location($post['location'] ?? [])) {
             $paths = [dirname($this->blocks[$name])];
         }
 
@@ -234,12 +234,23 @@ class BlockFinder
      */
     private function get_block_name_from_fieldgroup_location(array $location): string|false
     {
-        $main_condition = $location[0][0];
-        if ($main_condition['param'] === 'block') {
-            //Remove first part to get name
-            return explode('/', $main_condition['value'])[1];
+        $main_condition = $location[0][0] ?? null;
+        if (!is_array($main_condition) || ($main_condition['param'] ?? null) !== 'block' || !is_string($main_condition['value'] ?? null)) {
+            return false;
         }
 
-        return false;
+        //Remove first part to get name
+        $name = explode('/', $main_condition['value'])[1] ?? '';
+        if (!isset($this->blocks[$name])) {
+            return false;
+        }
+
+        // Only our own block, not another namespace's block with the same name
+        $block_json = json_decode((string) file_get_contents($this->blocks[$name]), true);
+        if (($block_json['name'] ?? null) !== $main_condition['value']) {
+            return false;
+        }
+
+        return $name;
     }
 }
