@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-09
+
+### Changed
+- Dev assets (Vite HMR) are now loaded only when a `hot` file exists at the theme root, written by the Vite dev server with its URL. Without it, production assets from the manifest are always used.
+- `vite.json` `environment` is no longer read, so a theme deployed with `"environment": "development"` no longer loads its assets from `localhost`.
+
+### Upgrade notes
+- Production sites: nothing to do.
+- Local development on existing themes: to keep HMR, make the Vite dev server write its URL (e.g. `http://localhost:3000`) to a `hot` file at the theme root while running, remove it on exit, and add `/hot` to `.gitignore`. See `vite.config.js` in the daerisimber theme. Without it, the local site uses the built `dist/` assets.
+
 ## [1.2.7] - 2026-12-09
 
 ### Fixed

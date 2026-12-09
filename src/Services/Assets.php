@@ -19,8 +19,11 @@ class Assets
 
     public function __construct()
     {
-        $this->env =                Config::get('vite.environment', 'production');
-        $this->hmr_host =           'http://' . Config::get('vite.server.hmr.host') . ':' . Config::get('vite.server.port');
+        // Dev mode only while the Vite dev server runs: it writes its URL to the "hot" file
+        $hot_file =                 ROOT_THEME_DIR . '/hot';
+        $hot_url =                  is_file($hot_file) ? trim((string) file_get_contents($hot_file)) : '';
+        $this->env =                is_file($hot_file) ? 'development' : 'production';
+        $this->hmr_host =           $hot_url !== '' ? rtrim($hot_url, '/') : 'http://' . Config::get('vite.server.hmr.host') . ':' . Config::get('vite.server.port');
         $this->file_main_js =       Config::getRelativePath('vite.entries.main');
         $this->file_admin_js =       Config::getRelativePath('vite.entries.admin');
         $this->file_editor_css =    Config::getRelativePath('vite.entries.editor');
