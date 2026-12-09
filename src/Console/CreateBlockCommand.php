@@ -55,7 +55,7 @@ class CreateBlockCommand extends Command
 
         if ($categoryName === 'Module') {
             $modulesPath = ROOT_THEME_DIR . '/src/modules';
-            $modules = array_filter(glob($modulesPath . '/*'), 'is_dir');
+            $modules = array_values(array_filter(glob($modulesPath . '/*'), 'is_dir'));
             $modules = array_map('basename', $modules);
 
             if (empty($modules)) {

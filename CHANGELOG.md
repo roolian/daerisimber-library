@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-09
+
+### Added
+- `module:create` command: creates `src/modules/{Name}/{Name}Module.php` extending `BaseModule`, optionally with a custom post type (French labels from `CustomPostTypes::generateLabels()`), and adds it to the `modules` list of `src/config/app.php`. To use it in an existing theme, add `Daerisimber\Console\CreateModuleCommand::class` to the `commands` list of `src/config/app.php`.
+
+### Fixed
+- `block:create`: module choices are numbered without gaps (a file in `src/modules` left a missing index).
+
 ## [1.4.0] - 2026-12-09
 
 ### Changed
