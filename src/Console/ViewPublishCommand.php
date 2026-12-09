@@ -86,7 +86,7 @@ class ViewPublishCommand extends Command
 
         $file = $helper->ask($input, $section1, $question);
 
-        if (file_exists(ROOT_THEME_DIR . '/theme/views' . $file)) {
+        if (file_exists($this->views_dir() . $file)) {
             $confirm = new ConfirmationQuestion('<question>File already exist. Delete existing file?</question> yes or no(default) : ', false);
 
             if (!$helper->ask($input, $section1, $confirm)) {
@@ -97,13 +97,21 @@ class ViewPublishCommand extends Command
 
         $section1->overwrite('');
 
-        if($this->copy_with_dir($this->base_path . '/' . $file, ROOT_THEME_DIR . '/theme/views' . $file)) {
-            $section1->writeln('<info>View successfully created in</info> : ' . ROOT_THEME_DIR . '/theme/views' . $file);
+        if($this->copy_with_dir($this->base_path . '/' . $file, $this->views_dir() . $file)) {
+            $section1->writeln('<info>View successfully created in</info> : ' . $this->views_dir() . $file);
         } else {
             $section1->writeln('<error>Error occured</error>');
         }
 
         return Command::SUCCESS;
+    }
+
+    private function views_dir(): string
+    {
+        // Same layout detection as Config::init(): src/ themes, otherwise the legacy theme/ layout
+        return file_exists(ROOT_THEME_DIR . '/src/config/app.php')
+            ? ROOT_THEME_DIR . '/src/views'
+            : ROOT_THEME_DIR . '/theme/views';
     }
 
     private function copy_with_dir($s1, $s2) {
