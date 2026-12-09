@@ -6,6 +6,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\ChoiceQuestion;
+use Symfony\Component\Console\Question\ConfirmationQuestion;
 use Symfony\Component\Console\Question\Question;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
@@ -37,18 +38,17 @@ class CreateBlockCommand extends Command
             'Layout' => 'drs_layout',
             'Component' => 'drs_component',
             'Query' => 'drs_query',
-            'Module' => 'drs_module',
         ];
 
         $question = new ChoiceQuestion(
             'Please select the block category',
-            array_keys($categories),
+            [...array_keys($categories), 'Module'],
             0
         );
         $question->setErrorMessage('Category %s is invalid.');
 
         $categoryName = $helper->ask($input, $output, $question);
-        $categoryKey = $categories[$categoryName];
+        $categoryKey = $categories[$categoryName] ?? null;
         $categorySlug = strtolower($categoryName);
 
         $slug = $this->slugify($blockName);
@@ -72,10 +72,15 @@ class CreateBlockCommand extends Command
             $moduleName = $helper->ask($input, $output, $moduleQuestion);
 
             $blockPath = ROOT_THEME_DIR . '/src/modules/' . $moduleName . '/blocks/' . $slug;
-            // For modules, we might want to keep the category generic or specific to the module
-            // For now, let's keep it as drs_module or maybe drs_query if it's dynamic
-            // The user request didn't specify a category key for modules, but 'drs_query' seems common for dynamic blocks
-             $categoryKey = 'drs_query'; 
+
+            // Module blocks go in one of the registered inserter categories
+            $categoryQuestion = new ChoiceQuestion(
+                'Please select the inserter category',
+                array_keys($categories),
+                2
+            );
+            $categoryQuestion->setErrorMessage('Category %s is invalid.');
+            $categoryKey = $categories[$helper->ask($input, $output, $categoryQuestion)];
         } else {
             $blockPath = ROOT_THEME_DIR . '/src/blocks/' . $categorySlug . '/' . $slug;
         }
@@ -85,12 +90,19 @@ class CreateBlockCommand extends Command
             return Command::FAILURE;
         }
 
+        $modelQuestion = new ConfirmationQuestion('Create a PHP model class for this block? (y/N) ', false);
+        $withModel = $helper->ask($input, $output, $modelQuestion);
+
+        $namespace = $this->detectNamespace();
+
         mkdir($blockPath, 0755, true);
 
-        $this->createBlockJson($blockPath, $blockName, $slug, $categoryKey);
-        $this->createBlockModel($blockPath, $blockName, $slug);
-        $this->createTwigTemplate($blockPath, $slug);
-        $this->createAcfJson($blockPath, $blockName, $slug);
+        $this->createBlockJson($blockPath, $blockName, $slug, $categoryKey, $namespace);
+        if ($withModel) {
+            $this->createBlockModel($blockPath, $slug);
+        }
+        $this->createTwigTemplate($blockPath, $blockName, $slug);
+        $this->createAcfJson($blockPath, $blockName, $slug, $namespace);
 
         $io->success('Block created successfully at ' . $blockPath);
 
@@ -112,52 +124,82 @@ class CreateBlockCommand extends Command
         return $text;
     }
 
-    private function createBlockJson($path, $name, $slug, $category)
+    /**
+     * Block namespace used by the theme's existing blocks (most frequent), "daeris" by default
+     */
+    private function detectNamespace(): string
+    {
+        $counts = [];
+        $directory = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(ROOT_THEME_DIR . '/src', \FilesystemIterator::SKIP_DOTS));
+
+        foreach ($directory as $file) {
+            if ($file->getFilename() !== 'block.json') {
+                continue;
+            }
+            $name = json_decode((string) file_get_contents($file->getPathname()), true)['name'] ?? '';
+            if (str_contains($name, '/')) {
+                $namespace = explode('/', $name)[0];
+                $counts[$namespace] = ($counts[$namespace] ?? 0) + 1;
+            }
+        }
+
+        if (empty($counts)) {
+            return 'daeris';
+        }
+
+        arsort($counts);
+
+        return array_key_first($counts);
+    }
+
+    private function createBlockJson($path, $name, $slug, $category, $namespace)
     {
         $content = json_encode([
-            'name' => 'daerisimber/' . $slug,
+            'apiVersion' => 3,
+            'name' => $namespace . '/' . $slug,
             'title' => $name,
-            'description' => 'A custom block.',
+            'description' => $name,
             'category' => $category,
             'icon' => 'admin-comments',
-            'keywords' => [$name, $slug],
+            'keywords' => [$slug],
             'acf' => [
-                'mode' => 'preview',
-                'renderTemplate' => $slug . '.twig',
+                'blockVersion' => 3,
             ],
             'supports' => [
-                'anchor' => true,
+                'align' => false,
+                'jsx' => false,
             ],
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+            'example' => [
+                'attributes' => [
+                    'mode' => 'preview',
+                    'data' => [
+                        'is_preview' => true,
+                    ],
+                ],
+            ],
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         file_put_contents($path . '/block.json', $content);
     }
 
-    private function createTwigTemplate($path, $slug)
+    private function createTwigTemplate($path, $name, $slug)
     {
         $content = <<<EOT
 {#
-  Title: Block $slug
-  Description: A custom block
-  Category: formatting
-  Icon: admin-comments
-  Keywords: $slug
-  Mode: preview
-  Align: center
-  PostTypes: page post
-  SupportsAlign: left right wide full
+/**
+ * Block Name: $name
+ */
 #}
 
-<div class="{{ slug }}-block">
-    <h2>Block: {{ title }}</h2>
-    <p>Edit this file in {{ directory }}/{{ slug }}.twig</p>
-    <p>Sample variable from model: {{ sample_variable }}</p>
+<div id="{{ id }}" class="{{ class }}">
+    {{ fields.title }}
 </div>
+
 EOT;
         file_put_contents($path . '/' . $slug . '.twig', $content);
     }
 
-    private function createBlockModel($path, $name, $slug)
+    private function createBlockModel($path, $slug)
     {
         $className = str_replace('-', '', ucwords($slug, '-')) . 'BlockModel';
         
@@ -170,17 +212,15 @@ class $className extends BlockModel
 {
     public function before_render(): void
     {
-        \$this->timber_context['sample_variable'] = 'Hello from $className';
-        \$this->timber_context['title'] = \$this->fields['title'] ?? '$name';
-        \$this->timber_context['slug'] = '$slug';
-        \$this->timber_context['directory'] = __DIR__;
+        // Prepare data for the template, e.g. \$this->timber_context['items'] = [];
     }
 }
+
 EOT;
         file_put_contents($path . '/' . $className . '.php', $content);
     }
 
-    private function createAcfJson($path, $name, $slug)
+    private function createAcfJson($path, $name, $slug, $namespace)
     {
         $groupKey = 'group_' . uniqid();
         $fieldKey = 'field_' . uniqid();
@@ -214,7 +254,7 @@ EOT;
                     [
                         'param' => 'block',
                         'operator' => '==',
-                        'value' => 'daerisimber/' . $slug,
+                        'value' => $namespace . '/' . $slug,
                     ],
                 ],
             ],
@@ -226,7 +266,8 @@ EOT;
             'hide_on_screen' => '',
             'active' => true,
             'description' => '',
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+            'modified' => time(),
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         file_put_contents($path . '/acf.json', $content);
     }

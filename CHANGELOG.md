@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-09
+
+### Changed
+- `block:create` now generates blocks that follow the theme conventions:
+  - block namespace taken from the theme's existing blocks (most frequent), `daeris` by default;
+  - `block.json` with `apiVersion: 3`, ACF `blockVersion: 3`, `supports` (`align`, `jsx` off) and an editor `example`; no more `renderTemplate`, which the library ignores;
+  - a short Twig template using `id`, `class` and `fields`;
+  - the PHP model is optional (asked, no by default) and no longer exposes the server path;
+  - module blocks ask for a registered inserter category instead of the unregistered `drs_module`.
+- Existing blocks are not affected.
+
 ## [1.3.4] - 2026-12-09
 
 ### Fixed
