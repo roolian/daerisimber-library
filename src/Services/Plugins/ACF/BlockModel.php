@@ -20,6 +20,7 @@ class BlockModel
     public array|false $fields;
     public string $name;
     public array $class;
+    private ?array $initial_timber_context = null;
 
     public function __construct(string $blockJsonPath)
     {
@@ -64,6 +65,15 @@ class BlockModel
      */
     public function render(array $block, string $content = '', bool $is_preview = false, int $post_id = 0, ?\WP_Block $wp_block = null, array|false $context = [])
     {
+        // One instance renders every block of this type: start each render from the
+        // state left by the constructors (e.g. variant_path), not from the previous render
+        if ($this->initial_timber_context === null) {
+            $this->initial_timber_context = $this->timber_context;
+        } else {
+            $this->timber_context = $this->initial_timber_context;
+        }
+        $this->is_thumbnail = false;
+
         $this->block = $block;
         $this->content = $content;
         $this->is_preview = $is_preview;

@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-09
+
+### Fixed
+- `BlockModel`: one instance renders every block of a type, and state leaked from one render to the next. `is_thumbnail` stayed `true` after the first block without fields, and `timber_context` keys set by `before_render()` in one block showed up in the following ones. Each render now starts from the context left by the constructors (so `variant_path` is kept) with `is_thumbnail` reset.
+
 ## [1.3.0] - 2026-12-09
 
 ### Changed
