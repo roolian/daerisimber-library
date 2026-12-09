@@ -45,38 +45,50 @@ class CustomPostTypes
 
     public static function generateLabels(array $data)
     {
-        $plural = strtolower($data['auto_labels']['plural']);
-        $singular = isset($data['auto_labels']['singular']) ? strtolower($data['auto_labels']['singular']) : $plural;
+        $plural = mb_strtolower($data['auto_labels']['plural']);
+        $singular = isset($data['auto_labels']['singular']) ? mb_strtolower($data['auto_labels']['singular']) : $plural;
         $gender = isset($data['auto_labels']['gender']) ? strtolower($data['auto_labels']['gender']) : 'm';
+
+        // "l'" and "nouvel" before a vowel; a word starting with "h" only elides when "elision" is true
+        // ("l'hôtel" but "le héros"), and "elision" => false turns it off
+        $elision = $data['auto_labels']['elision'] ?? (bool) preg_match('/^[aeiouàâäéèêëîïôöùûüœæ]/u', $singular);
 
         $all = 'Tous';
         $one = 'un';
-        $the = 'le';
-        $new = 'Nouveau';
+        $the = $elision ? "l'" : 'le ';
+        $new = $elision ? 'Nouvel' : 'Nouveau';
         $find = 'trouvé';
         if ($gender === "f") {
             $all = "Toutes";
             $one = "une";
-            $the = "la";
+            $the = $elision ? "l'" : 'la ';
             $new = "Nouvelle";
             $find = "trouvée";
         }
 
         return  [
-            'name' => ucfirst($plural),
-            'singular_name' => ucfirst($singular),
+            'name' => self::ucfirst($plural),
+            'singular_name' => self::ucfirst($singular),
             'all_items' => $all . ' les ' . $plural,
             'add_new' => 'Ajouter',
             'add_new_item' => 'Ajouter ' . $one . ' ' . $singular,
             'edit' => 'Modifier',
-            'edit_item' => 'Modifier ' . $the . ' ' . $singular,
+            'edit_item' => 'Modifier ' . $the . $singular,
             'new_item' => $new . ' ' . $singular,
-            'view_item' => 'Voir ' . $the . ' ' . $singular,
+            'view_item' => 'Voir ' . $the . $singular,
             'search_items' => 'Rechercher ' . $one . ' ' . $singular,
             'not_found' =>  'Non ' . $find,
             'not_found_in_trash' => 'Non ' . $find . ' dans la corbeille',
             'parent_item_colon' => ''
         ];
+    }
+
+    /**
+     * ucfirst() for multibyte strings: "événements" => "Événements"
+     */
+    private static function ucfirst(string $text): string
+    {
+        return mb_strtoupper(mb_substr($text, 0, 1)) . mb_substr($text, 1);
     }
 
 }

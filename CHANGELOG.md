@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-12-09
+
+### Fixed
+- French labels from `auto_labels` (`CustomPostTypes::generateLabels()`):
+  - accented first letters are lowercased inside sentences ("Tous les événements", not "Tous les Événements") and uppercased in titles;
+  - elision before a vowel: "Modifier l'article", "Voir l'image", "Nouvel événement".
+- Labels of post types whose names start with a consonant are unchanged.
+
+### Added
+- `auto_labels.elision`: `true` to elide before a mute h ("l'hôtel", "Nouvel hôtel"), `false` to never elide. By default, only words starting with a vowel are elided.
+
+### Notes
+- ACF PRO 6.8.1 to 6.8.11 trigger a PHP 8.5 deprecation ("Using null as an array offset", `class-acf-data.php` line 159) when rendering blocks without data. Fixed in ACF PRO 6.8.12: update the plugin in each site.
+
 ## [1.5.0] - 2026-12-09
 
 ### Added
