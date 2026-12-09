@@ -79,9 +79,20 @@ class Site extends TimberSite
 
     public function blacklist_block_types($allowed_blocks, $editor_context)
     {
+        $blackList = Config::get('site.blocks_blacklist', []);
+
+        // Leave the value untouched when there is nothing to remove or everything is already disallowed
+        if (empty($blackList) || $allowed_blocks === false) {
+            return $allowed_blocks;
+        }
+
+        // Keep restrictions set earlier by plugins or the theme
+        if (is_array($allowed_blocks)) {
+            return array_values(array_diff($allowed_blocks, $blackList));
+        }
+
         // get all the registered blocks
         $blocks = WP_Block_Type_Registry::get_instance()->get_all_registered();
-        $blackList = Config::get('site.blocks_blacklist', []);
 
         foreach ($blackList as $block) {
             if (isset($blocks[$block])) {

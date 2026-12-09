@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.7] - 2026-12-09
+
+### Fixed
+- Restore the 1.2.3 default `layout/base/header.twig`: the mobile menu added in 1.2.4 called `display_icon()`, which only exists in themes with the Icons module, and relied on Alpine and theme Tailwind classes. Themes that want the mobile menu ship their own `header.twig`.
+- `allowed_block_types_all` filter no longer changes anything when `site.blocks_blacklist` is empty, and now removes blacklisted blocks from an existing allowed list instead of replacing it.
+
+### Notes
+- Since 1.2.5, `BlockModel::render()` is declared `render(array $block, string $content = '', bool $is_preview = false, int $post_id = 0, ?\WP_Block $wp_block = null, array|false $context = [])`, because ACF passes `false` as context when a block has none. A theme block model that overrides `render()` must use a compatible signature (typing `$context` as `array` causes a fatal error). Overriding `before_render()` or `custom_construct()` is unaffected.
+
 ## [1.2.6] - 2026-11-19
 
 ### Changed
