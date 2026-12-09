@@ -10,7 +10,7 @@ use Daerisimber\Services\Helper;
  * Provides common functionality for modules including:
  * - ACF JSON path management (load/save)
  * - Automatic registration of module's ACF fields
- * - Custom post type registration
+ * - Custom post type and taxonomy registration
  */
 abstract class BaseModule
 {
@@ -19,6 +19,12 @@ abstract class BaseModule
      * @var array
      */
     protected array $post_types = [];
+
+    /**
+     * The taxonomy slugs for this module (if applicable)
+     * @var array
+     */
+    protected array $taxonomies = [];
 
     /**
      * Register a custom post type for this module
@@ -52,6 +58,38 @@ abstract class BaseModule
         $this->post_types[] = $post_type;
 
         // Automatically register ACF paths when registering a post type
+        $this->registerAcfPaths();
+    }
+
+    /**
+     * Register a taxonomy for this module
+     * Should be called in the module's constructor
+     *
+     * @param string $taxonomy The taxonomy slug
+     * @param array $post_types Post types the taxonomy is attached to
+     * @param array $labels Labels for the taxonomy
+     * @param array $args Additional arguments (merged with defaults)
+     */
+    protected function registerTaxonomy(string $taxonomy, array $post_types, array $labels, array $args = []): void
+    {
+        $defaults = [
+            'labels' => $labels,
+            'public' => true,
+            'hierarchical' => true,
+            'show_admin_column' => true,
+            'rewrite' => false,
+        ];
+
+        $taxonomy_args = array_merge($defaults, $args);
+
+        // Attached to its post types at registration, whatever the registration order
+        add_action('init', function () use ($taxonomy, $post_types, $taxonomy_args) {
+            register_taxonomy($taxonomy, $post_types, $taxonomy_args);
+        });
+
+        // Store the taxonomy for ACF path management
+        $this->taxonomies[] = $taxonomy;
+
         $this->registerAcfPaths();
     }
 
@@ -162,6 +200,16 @@ abstract class BaseModule
                         $main_condition['value']
                     );
             }
+        }
+
+        // Check if the field group is for one of this module's taxonomies
+        if (!empty($this->taxonomies) && $main_condition['param'] === 'taxonomy') {
+            return in_array($main_condition['value'], $this->taxonomies)
+                && $this->evaluateCondition(
+                    $main_condition['value'],
+                    $main_condition['operator'],
+                    $main_condition['value']
+                );
         }
 
         return false;

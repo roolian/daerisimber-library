@@ -30,6 +30,13 @@ class CustomPostTypes
             register_taxonomy($key, [], $value);
         }
 
+        // Post types are registered before the taxonomies they declare, which WordPress ignores:
+        // link them now that the taxonomies exist
+        foreach (Config::get('custom_post_types.post_types', []) as $key => $value) {
+            foreach ($value['taxonomies'] ?? [] as $taxonomy) {
+                register_taxonomy_for_object_type($taxonomy, $key);
+            }
+        }
     }
 
     public function remove_block_editor($current_status, $post_type)

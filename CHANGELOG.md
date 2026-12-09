@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-09
+
+### Added
+- `BaseModule::registerTaxonomy($taxonomy, $post_types, $labels, $args)`: registers a module taxonomy attached to its post types. ACF field groups for a module taxonomy are saved in the module's `acf-json/` folder (dev only), like its post types.
+
+### Fixed
+- Taxonomies listed in a config post type's `taxonomies` (`custom_post_types.php`) were not attached to it, because post types are registered before taxonomies: no taxonomy menu or meta box in the admin. They are now attached after registration. Existing themes get the fix with the update, without changes.
+
 ## [1.5.1] - 2026-12-09
 
 ### Fixed
